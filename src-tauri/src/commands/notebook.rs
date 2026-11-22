@@ -60,12 +60,14 @@ pub fn get_notebook(id: i64, state: State<'_, DbState>) -> Result<NotebookDetail
         )
         .map_err(|e| e.to_string())?;
 
+    // 不能直接 JOIN notebook_videos：SELECT_FIELDS 里的 created_at 会和
+    // notebook_videos.created_at 冲突。用子查询隔离视频表，再按关联时间排序。
     let mut stmt = conn
         .prepare(&format!(
             "SELECT {SELECT_FIELDS} FROM videos v
-             JOIN notebook_videos nv ON nv.video_id = v.id
-             WHERE nv.notebook_id = ?1
-             ORDER BY nv.created_at DESC"
+             WHERE v.id IN (SELECT video_id FROM notebook_videos WHERE notebook_id = ?1)
+             ORDER BY (SELECT nv.created_at FROM notebook_videos nv
+                       WHERE nv.notebook_id = ?1 AND nv.video_id = v.id) DESC"
         ))
         .map_err(|e| e.to_string())?;
     let mut videos: Vec<VideoRow> = stmt

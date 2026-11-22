@@ -72,6 +72,7 @@ export interface VideoRow {
   cover_url: string | null;
   category_id: number | null;
   original_url: string | null;
+  homepage_url: string | null;
   aid: number | null;
   cid: number | null;
   local_video_path: string | null;
@@ -266,6 +267,7 @@ export interface VideoMeta {
   description: string | null;
   duration: number | null;
   original_url: string;
+  homepage_url: string | null;
   aid: number | null;
   cid: number | null;
 }

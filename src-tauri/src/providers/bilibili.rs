@@ -27,6 +27,7 @@ impl VideoProvider for BilibiliProvider {
             description: Some(info.desc),
             duration: Some(info.duration),
             original_url: url.to_string(),
+            homepage_url: None,
             aid: Some(info.aid),
             cid: Some(info.cid),
         })

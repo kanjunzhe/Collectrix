@@ -286,6 +286,7 @@ async function onImport() {
         description: item.description,
         duration: item.duration,
         original_url: `https://www.bilibili.com/video/${item.bvid}`,
+        homepage_url: null,
         aid: null,
         cid: null,
       };

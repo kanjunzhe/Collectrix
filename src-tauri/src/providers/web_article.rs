@@ -25,6 +25,7 @@ impl VideoProvider for WebArticleProvider {
             description: page.description,
             duration: None,
             original_url: url.to_string(),
+            homepage_url: None,
             aid: None,
             cid: None,
         })

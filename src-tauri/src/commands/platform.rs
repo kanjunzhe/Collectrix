@@ -22,6 +22,7 @@ fn bulk_to_meta(video: bilibili::BulkVideo) -> VideoMeta {
         description: video.description,
         duration: video.duration,
         original_url: video.original_url,
+        homepage_url: None,
         aid: video.aid,
         cid: video.cid,
     }

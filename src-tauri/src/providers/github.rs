@@ -84,10 +84,16 @@ pub async fn fetch_starred_repos(username: &str, token: &str) -> Result<Vec<Vide
                 platform_id: full_name.to_string(),
                 title: full_name.to_string(),
                 author: item["owner"]["login"].as_str().map(String::from),
-                cover_url: item["owner"]["avatar_url"].as_str().map(String::from),
+                cover_url: Some(format!(
+                    "https://opengraph.githubassets.com/1/{full_name}"
+                )),
                 description: item["description"].as_str().map(String::from),
                 duration: None,
                 original_url: html_url,
+                homepage_url: item["homepage"]
+                    .as_str()
+                    .filter(|value| !value.trim().is_empty())
+                    .map(String::from),
                 aid: None,
                 cid: None,
             });
@@ -131,6 +137,7 @@ impl VideoProvider for GitHubProvider {
 
     async fn fetch_meta(&self, url: &str) -> Result<VideoMeta, String> {
         let page = crate::web::fetch_page(url).await?;
+        let homepage_url = page.github.as_ref().and_then(|info| info.homepage.clone());
         Ok(VideoMeta {
             platform: "github".into(),
             platform_id: repo_id(url).unwrap_or_else(|| url.to_string()),
@@ -140,6 +147,7 @@ impl VideoProvider for GitHubProvider {
             description: page.description,
             duration: None,
             original_url: url.to_string(),
+            homepage_url,
             aid: None,
             cid: None,
         })

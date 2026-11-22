@@ -46,6 +46,22 @@
         </v-chip>
       </v-chip-group>
       <v-spacer />
+      <v-btn-group density="compact" variant="outlined">
+        <v-btn
+          :variant="viewMode === 'grid' ? 'flat' : 'outlined'"
+          :color="viewMode === 'grid' ? 'primary' : undefined"
+          icon="mdi-view-grid"
+          :title="t('网格视图')"
+          @click="setViewMode('grid')"
+        />
+        <v-btn
+          :variant="viewMode === 'list' ? 'flat' : 'outlined'"
+          :color="viewMode === 'list' ? 'primary' : undefined"
+          icon="mdi-view-list"
+          :title="t('列表视图')"
+          @click="setViewMode('list')"
+        />
+      </v-btn-group>
       <v-chip size="small" variant="text">{{ t("共 {n} 项", { n: items.length }) }}</v-chip>
     </div>
 
@@ -61,8 +77,18 @@
       </div>
     </div>
 
-    <div v-else class="web-grid">
+    <div v-else-if="viewMode === 'grid'" class="web-grid">
       <VideoCard
+        v-for="item in filteredItems"
+        :key="item.id"
+        :video="item"
+        @play="onPlay"
+        @edit="onEdit"
+        @delete="onDelete"
+      />
+    </div>
+    <div v-else class="web-list">
+      <WebListItem
         v-for="item in filteredItems"
         :key="item.id"
         :video="item"
@@ -92,6 +118,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import type { CategoryNode, VideoRow } from "../types";
 import VideoCard from "../components/VideoCard.vue";
+import WebListItem from "../components/WebListItem.vue";
 import AddVideoDialog from "../components/AddVideoDialog.vue";
 import GitHubStarsDialog from "../components/GitHubStarsDialog.vue";
 import { confirmDialog, notify } from "../composables/useUI";
@@ -110,6 +137,25 @@ const sourceFilter = ref<"all" | "blog" | "bilibili_article">("all");
 const showAddVideo = ref(false);
 const showGithubStars = ref(false);
 const categories = ref<{ id: number; label: string }[]>([]);
+const VIEW_MODE_KEY = "collectrix.webViewMode";
+const viewMode = ref<"grid" | "list">(
+  (() => {
+    try {
+      return localStorage.getItem(VIEW_MODE_KEY) === "grid" ? "grid" : "list";
+    } catch {
+      return "list";
+    }
+  })(),
+);
+
+function setViewMode(mode: "grid" | "list") {
+  viewMode.value = mode;
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const isGithub = computed(() => props.scope === "github");
 const pageTitle = computed(() =>
@@ -235,6 +281,11 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
+}
+.web-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .empty-state {
   padding: 64px 16px;

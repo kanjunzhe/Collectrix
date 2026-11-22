@@ -339,3 +339,36 @@ src-tauri/
   - Actions 现在覆盖 Windows、Linux、macOS Intel、macOS Apple Silicon 和 Android arm64 Debug APK
 
 版本更新说明见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 已完成任务
+
+- [x] 1. 给 GitHub 项目和网页收藏适配显示方式，支持列表视图和缩略图模式
+  - 列表视图使用紧凑的 84×60 缩略图
+  - 显示模式会保存在本机，下次打开保持一致
+- [x] 2. 显示 GitHub 最新 Release 和前几个 Issues
+  - 详情页展示最新 Release、发布时间和简介
+  - 展示最近 5 个 open Issues，可直接打开 GitHub
+- [x] 3. 修复创建记事本时的 `ambiguous column name: created_at`
+  - 记事本视频查询改用子查询，避免 `videos.created_at` 与 `notebook_videos.created_at` 冲突
+- [x] 4. 优化统计页面
+  - 放大统计卡片、增加间距、提高数值和标签可读性
+  - 统一使用主题颜色和半透明表面色，改善暗色模式
+  - 增加面板高度和图表空间
+- [x] 5. GitHub 封面改用项目预览图
+  - 使用 `opengraph.githubassets.com` 的仓库社交预览图，不再把作者头像当成项目图标
+  - 旧收藏也会在显示时优先使用仓库预览图
+- [x] 6. 保存 GitHub 项目网站链接
+  - 数据库新增 `homepage_url`
+  - 导入/保存 GitHub 项目时持久化项目主页
+  - 详情页提供「主页」按钮
+- [x] 7. 本地 Whisper GPU 加速
+  - 新增 `cuda` / `vulkan` Cargo feature
+  - 可使用以下命令构建：
+    ```powershell
+    npm run build:cuda
+    npm run build:vulkan
+    ```
+  - 脚本默认路径：
+    - CUDA：`D:\Program\NVIDIA Cuda ToolKit`
+    - Vulkan：`D:\Program\VulkanSDK\1.4.363.0`
+  - Ollama 的 GPU 加速由 Ollama 自己管理，与应用内 OpenAI 兼容接口无关

@@ -40,6 +40,8 @@ struct TransferVideo {
     duration: Option<i64>,
     description: Option<String>,
     original_url: Option<String>,
+    #[serde(default)]
+    homepage_url: Option<String>,
     aid: Option<i64>,
     cid: Option<i64>,
     category_path: Option<Vec<String>>,
@@ -233,6 +235,7 @@ pub fn export_data(
             duration: durations.get(&video.id).copied().flatten(),
             description: video.description,
             original_url: video.original_url,
+            homepage_url: video.homepage_url,
             aid: video.aid,
             cid: video.cid,
             category_path: video
@@ -373,8 +376,8 @@ pub fn import_data(path: String, state: State<'_, DbState>) -> Result<ImportSumm
         tx.execute(
             "INSERT INTO videos
                 (category_id, platform, platform_id, title, author, cover_url,
-                 duration, description, original_url, aid, cid)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                 duration, description, original_url, homepage_url, aid, cid)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
              ON CONFLICT(platform, platform_id) DO UPDATE SET
                 category_id = COALESCE(excluded.category_id, videos.category_id),
                 title = excluded.title,
@@ -382,6 +385,7 @@ pub fn import_data(path: String, state: State<'_, DbState>) -> Result<ImportSumm
                 cover_url = excluded.cover_url,
                 description = excluded.description,
                 original_url = excluded.original_url,
+                homepage_url = COALESCE(excluded.homepage_url, videos.homepage_url),
                 aid = COALESCE(excluded.aid, videos.aid),
                 cid = COALESCE(excluded.cid, videos.cid),
                 updated_at = datetime('now')",
@@ -395,6 +399,7 @@ pub fn import_data(path: String, state: State<'_, DbState>) -> Result<ImportSumm
                 video.duration,
                 video.description,
                 video.original_url,
+                video.homepage_url,
                 video.aid,
                 video.cid,
             ],

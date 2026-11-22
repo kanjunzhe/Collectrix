@@ -14,6 +14,13 @@ edition = "2024"
 name = "collectrix_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+default = []
+# 需要安装 CUDA Toolkit；构建时启用本地 Whisper 的 CUDA 后端。
+cuda = ["whisper-rs/cuda"]
+# 需要安装 Vulkan SDK；构建时启用本地 Whisper 的 Vulkan 后端。
+vulkan = ["whisper-rs/vulkan"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

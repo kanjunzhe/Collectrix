@@ -11,11 +11,18 @@
 - GitHub 详情页新增项目信息卡片，展示 Stars、Forks、Watchers、Issues、语言、许可证、分支、创建/更新时间和 Topics
 - GitHub 详情页补齐收藏信息、标签、描述和原项目入口
 - 设置中新增 GitHub 用户名和 Token，Token 可用于私有仓库和更高 API 限额
+- GitHub/网页收藏支持网格和紧凑列表视图，缩略图更小
+- GitHub 详情页显示最新 Release 和最近 Issues
+- GitHub 封面改用仓库 OpenGraph 预览图，不再使用作者头像
+- 保存并显示 GitHub 项目主页链接（`homepage_url`）
+- 本地 Whisper 新增可选 CUDA/Vulkan 构建 feature 和构建脚本
 
 ### 修复
 
 - 修复 GitHub 收藏项目详情页空白或只显示标题的问题
 - 修复 GitHub 请求 `error sending request for url`：改用系统根证书，并补充网络/代理错误提示
+- 修复创建记事本时 `ambiguous column name: created_at`
+- 统计页增加间距、卡片尺寸和暗色模式可读性
 - 详情加载失败时显示错误和本地描述，不再静默显示空白
 - GitHub README 渲染补充 div、article、figure 等常见标签
 - 兼容 `github.com/owner/repo`、`.git` 后缀等链接格式

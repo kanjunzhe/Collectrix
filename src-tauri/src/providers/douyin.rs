@@ -56,6 +56,7 @@ impl VideoProvider for DouyinProvider {
             description: None,
             duration: None,
             original_url: url.to_string(),
+            homepage_url: None,
             aid: None,
             cid: None,
         })

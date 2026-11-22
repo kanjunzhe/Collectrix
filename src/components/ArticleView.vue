@@ -138,13 +138,65 @@
             </div>
           </div>
 
+          <v-divider class="my-3" />
+
+          <div>
+            <div class="meta-label mb-1">{{ t("最新 Release") }}</div>
+            <v-card
+              v-if="github.release"
+              variant="tonal"
+              density="compact"
+              class="release-card"
+              @click="openLink(github.release.html_url)"
+            >
+              <v-card-text class="pa-2">
+                <div class="text-body-2 font-weight-medium">
+                  {{ github.release.name || github.release.tag_name }}
+                </div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ github.release.tag_name }}
+                  <span v-if="github.release.published_at">
+                    · {{ formatDate(github.release.published_at) }}
+                  </span>
+                </div>
+                <div v-if="github.release.body" class="release-body mt-2">
+                  {{ github.release.body }}
+                </div>
+              </v-card-text>
+            </v-card>
+            <div v-else class="text-caption text-medium-emphasis">
+              {{ t("暂无 Release") }}
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <div class="meta-label mb-1">{{ t("最近 Issues") }}</div>
+            <div v-if="github.recent_issues.length" class="issue-list">
+              <div
+                v-for="issue in github.recent_issues"
+                :key="issue.number"
+                class="issue-row"
+                @click="openLink(issue.html_url)"
+              >
+                <v-icon size="14" color="success">mdi-checkbox-marked-circle-outline</v-icon>
+                <span class="issue-title">
+                  #{{ issue.number }} {{ issue.title }}
+                </span>
+                <span class="issue-meta">💬 {{ issue.comments }}</span>
+              </div>
+            </div>
+            <div v-else class="text-caption text-medium-emphasis">
+              {{ t("暂无 Issues") }}
+            </div>
+          </div>
+
           <div class="d-flex flex-wrap mt-4" style="gap: 8px">
             <v-btn
-              v-if="github.homepage"
+              v-if="homepageUrl"
               size="small"
               variant="tonal"
               prepend-icon="mdi-home-outline"
-              @click="openLink(github.homepage)"
+              @click="openLink(homepageUrl)"
             >
               {{ t("主页") }}
             </v-btn>
@@ -209,7 +261,26 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import DOMPurify from "dompurify";
 import type { VideoRow } from "../types";
 import { getPlatform } from "../platforms";
+import { videoCoverSrc } from "../utils/media";
 import { t } from "../i18n";
+
+interface GithubRelease {
+  tag_name: string;
+  name: string | null;
+  html_url: string;
+  published_at: string | null;
+  body: string | null;
+}
+
+interface GithubIssue {
+  number: number;
+  title: string;
+  state: string;
+  html_url: string;
+  user: string | null;
+  created_at: string | null;
+  comments: number;
+}
 
 interface GithubInfo {
   full_name: string;
@@ -230,6 +301,8 @@ interface GithubInfo {
   updated_at: string | null;
   pushed_at: string | null;
   html_url: string;
+  release: GithubRelease | null;
+  recent_issues: GithubIssue[];
 }
 
 interface ArticleData {
@@ -268,10 +341,13 @@ const articleUrl = computed(() => {
 });
 
 const coverUrl = computed(
-  () => article.value?.cover_url ?? props.video.cover_url,
+  () => article.value?.cover_url ?? videoCoverSrc(props.video),
 );
 
 const github = computed(() => article.value?.github ?? null);
+const homepageUrl = computed(
+  () => github.value?.homepage ?? props.video.homepage_url ?? null,
+);
 
 const sanitizedHtml = computed(() =>
   article.value
@@ -416,6 +492,46 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.release-card {
+  cursor: pointer;
+}
+.release-body {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  font-size: 12px;
+  max-height: 120px;
+  overflow: hidden;
+}
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.issue-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.issue-row:hover {
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+.issue-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.issue-meta {
+  margin-left: auto;
+  flex: 0 0 auto;
+  opacity: 0.6;
+  font-size: 11px;
 }
 .meta-grid {
   display: grid;

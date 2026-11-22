@@ -6,6 +6,26 @@ const WEB_USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 
 #[derive(Debug, Serialize, Default)]
+pub struct GithubRelease {
+    pub tag_name: String,
+    pub name: Option<String>,
+    pub html_url: String,
+    pub published_at: Option<String>,
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Serialize, Default)]
+pub struct GithubIssue {
+    pub number: i64,
+    pub title: String,
+    pub state: String,
+    pub html_url: String,
+    pub user: Option<String>,
+    pub created_at: Option<String>,
+    pub comments: i64,
+}
+
+#[derive(Debug, Serialize, Default)]
 pub struct GithubInfo {
     pub full_name: String,
     pub owner: Option<String>,
@@ -25,6 +45,8 @@ pub struct GithubInfo {
     pub updated_at: Option<String>,
     pub pushed_at: Option<String>,
     pub html_url: String,
+    pub release: Option<GithubRelease>,
+    pub recent_issues: Vec<GithubIssue>,
 }
 
 #[derive(Debug, Serialize)]
@@ -115,7 +137,11 @@ async fn fetch_github_page(
         .filter(|value| !value.is_empty())
         .map(String::from);
     let author = json["owner"]["login"].as_str().map(String::from);
-    let cover_url = json["owner"]["avatar_url"].as_str().map(String::from);
+    let avatar_url = json["owner"]["avatar_url"].as_str().map(String::from);
+    // GitHub 没有仓库头像，使用仓库社交预览图，避免把作者头像当成项目图标。
+    let cover_url = Some(format!(
+        "https://opengraph.githubassets.com/1/{full_name}"
+    ));
     let language = json["language"]
         .as_str()
         .filter(|value| !value.is_empty())
@@ -165,10 +191,11 @@ async fn fetch_github_page(
             .unwrap_or_else(|| "<p>该仓库没有 README。</p>".into()),
     };
 
+    let (release, recent_issues) = fetch_github_extras(&client, owner, repo, token).await;
     let github = GithubInfo {
         full_name: full_name.clone(),
         owner: author.clone(),
-        avatar_url: cover_url.clone(),
+        avatar_url,
         description: description.clone(),
         language,
         stars,
@@ -184,6 +211,8 @@ async fn fetch_github_page(
         updated_at: updated_at.clone(),
         pushed_at,
         html_url,
+        release,
+        recent_issues,
     };
 
     Ok(WebPage {
@@ -196,6 +225,102 @@ async fn fetch_github_page(
         site_name: "GitHub".into(),
         github: Some(github),
     })
+}
+
+async fn fetch_github_extras(
+    client: &Client,
+    owner: &str,
+    repo: &str,
+    token: Option<&str>,
+) -> (Option<GithubRelease>, Vec<GithubIssue>) {
+    let (release, issues) = tokio::join!(
+        fetch_github_latest_release(client, owner, repo, token),
+        fetch_github_recent_issues(client, owner, repo, token),
+    );
+    (release, issues)
+}
+
+async fn fetch_github_latest_release(
+    client: &Client,
+    owner: &str,
+    repo: &str,
+    token: Option<&str>,
+) -> Option<GithubRelease> {
+    let mut request = client
+        .get(format!(
+            "https://api.github.com/repos/{owner}/{repo}/releases/latest"
+        ))
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(token) = token.filter(|value| !value.trim().is_empty()) {
+        request = request.bearer_auth(token.trim());
+    }
+    let response = request.send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let json: serde_json::Value = response.json().await.ok()?;
+    let html_url = json["html_url"].as_str()?;
+    let body = json["body"].as_str().map(|value| {
+        let mut text = value.chars().take(600).collect::<String>();
+        if value.chars().count() > 600 {
+            text.push('…');
+        }
+        text
+    });
+    Some(GithubRelease {
+        tag_name: json["tag_name"].as_str().unwrap_or("").to_string(),
+        name: json["name"].as_str().map(String::from),
+        html_url: html_url.to_string(),
+        published_at: json["published_at"].as_str().map(String::from),
+        body,
+    })
+}
+
+async fn fetch_github_recent_issues(
+    client: &Client,
+    owner: &str,
+    repo: &str,
+    token: Option<&str>,
+) -> Vec<GithubIssue> {
+    let mut request = client
+        .get(format!(
+            "https://api.github.com/repos/{owner}/{repo}/issues"
+        ))
+        .query(&[
+            ("state", "open"),
+            ("sort", "updated"),
+            ("direction", "desc"),
+            ("per_page", "10"),
+        ])
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(token) = token.filter(|value| !value.trim().is_empty()) {
+        request = request.bearer_auth(token.trim());
+    }
+    let Ok(response) = request.send().await else {
+        return Vec::new();
+    };
+    if !response.status().is_success() {
+        return Vec::new();
+    }
+    let Ok(items) = response.json::<Vec<serde_json::Value>>().await else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter(|item| item["pull_request"].is_null())
+        .take(5)
+        .map(|item| GithubIssue {
+            number: item["number"].as_i64().unwrap_or(0),
+            title: item["title"].as_str().unwrap_or("").to_string(),
+            state: item["state"].as_str().unwrap_or("open").to_string(),
+            html_url: item["html_url"].as_str().unwrap_or("").to_string(),
+            user: item["user"]["login"].as_str().map(String::from),
+            created_at: item["created_at"].as_str().map(String::from),
+            comments: item["comments"].as_i64().unwrap_or(0),
+        })
+        .collect()
 }
 
 async fn fetch_github_readme(

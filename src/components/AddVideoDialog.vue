@@ -451,6 +451,7 @@ async function onSave() {
         description: manual.value.description.trim() || null,
         duration: null,
         original_url: urlForSave,
+        homepage_url: null,
         aid: null,
         cid: null,
       };

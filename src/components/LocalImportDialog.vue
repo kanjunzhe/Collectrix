@@ -416,6 +416,7 @@ async function chooseMatch(item: BiliSearchItem) {
       description: info.desc,
       duration: info.duration,
       original_url: `https://www.bilibili.com/video/${info.bvid}`,
+      homepage_url: null,
       aid: info.aid,
       cid: info.cid,
     };

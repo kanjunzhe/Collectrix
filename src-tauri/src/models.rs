@@ -26,6 +26,7 @@ pub struct VideoRow {
     pub cover_url: Option<String>,
     pub category_id: Option<i64>,
     pub original_url: Option<String>,
+    pub homepage_url: Option<String>,
     pub aid: Option<i64>,
     pub cid: Option<i64>,
     pub local_video_path: Option<String>,
@@ -52,7 +53,7 @@ pub struct Stats {
 /// 保持查询简单；如需跟随设置，可把下面的 7 改为参数占位符）
 pub const SELECT_FIELDS: &str = "\
     id, platform, platform_id, title, author, cover_url, category_id, original_url, \
-    aid, cid, local_video_path, local_audio_path, transcript_path, \
+    homepage_url, aid, cid, local_video_path, local_audio_path, transcript_path, \
     local_cover_path, local_subtitle_paths, \
     description, is_ai_sorted, \
     CASE WHEN julianday('now') - julianday(created_at) < 7 THEN 1 ELSE 0 END AS is_recent";

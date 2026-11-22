@@ -44,6 +44,7 @@ impl VideoProvider for BiliArticleProvider {
             description: data["summary"].as_str().map(String::from),
             duration: None,
             original_url: url.to_string(),
+            homepage_url: None,
             aid: None,
             cid: None,
         })

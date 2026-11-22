@@ -13,6 +13,7 @@ const VIDEO_COMPAT_COLUMNS: &[(&str, &str)] = &[
     ("local_subtitle_paths", "TEXT NOT NULL DEFAULT '[]'"),
     ("aid", "INTEGER"),
     ("cid", "INTEGER"),
+    ("homepage_url", "TEXT"),
     ("description_fetched_at", "TEXT"),
     ("is_ai_sorted", "INTEGER NOT NULL DEFAULT 0"),
     ("ai_confidence", "REAL"),

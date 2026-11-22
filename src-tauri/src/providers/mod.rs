@@ -18,6 +18,7 @@ pub struct VideoMeta {
     pub description: Option<String>,
     pub duration: Option<i64>,
     pub original_url: String,
+    pub homepage_url: Option<String>,
     pub aid: Option<i64>,
     pub cid: Option<i64>,
 }

@@ -106,19 +106,20 @@ pub(crate) fn read_video_row(row: &rusqlite::Row) -> rusqlite::Result<VideoRow> 
         cover_url: row.get(5)?,
         category_id: row.get(6)?,
         original_url: row.get(7)?,
-        aid: row.get(8)?,
-        cid: row.get(9)?,
-        local_video_path: row.get(10)?,
-        local_audio_path: row.get(11)?,
-        transcript_path: row.get(12)?,
-        local_cover_path: row.get(13)?,
+        homepage_url: row.get(8)?,
+        aid: row.get(9)?,
+        cid: row.get(10)?,
+        local_video_path: row.get(11)?,
+        local_audio_path: row.get(12)?,
+        transcript_path: row.get(13)?,
+        local_cover_path: row.get(14)?,
         local_subtitle_paths: row
-            .get::<_, Option<String>>(14)?
+            .get::<_, Option<String>>(15)?
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default(),
-        description: row.get(15)?,
-        is_ai_sorted: row.get(16)?,
-        is_recent: row.get(17)?,
+        description: row.get(16)?,
+        is_ai_sorted: row.get(17)?,
+        is_recent: row.get(18)?,
         tags: vec![],
     })
 }
@@ -254,8 +255,8 @@ pub fn save_video(
     tx.execute(
         "INSERT INTO videos
         (category_id, platform, platform_id, title, author, cover_url,
-         duration, description, original_url, aid, cid)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+         duration, description, original_url, homepage_url, aid, cid)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
      ON CONFLICT(platform, platform_id) DO UPDATE SET
        category_id   = excluded.category_id,
        title         = excluded.title,
@@ -264,6 +265,7 @@ pub fn save_video(
        duration      = excluded.duration,
        description   = excluded.description,
        original_url  = excluded.original_url,
+       homepage_url  = COALESCE(excluded.homepage_url, videos.homepage_url),
        aid           = excluded.aid,
        cid           = excluded.cid,
        updated_at    = datetime('now')",
@@ -277,6 +279,7 @@ pub fn save_video(
             data.duration,
             &data.description,
             original_url,
+            &data.homepage_url,
             data.aid,
             data.cid,
         ],

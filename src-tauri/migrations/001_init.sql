@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS videos (
     duration                INTEGER,
     description             TEXT,
     original_url            TEXT,
+    homepage_url            TEXT,
     local_video_path        TEXT,
     local_audio_path        TEXT,
     transcript_path         TEXT,

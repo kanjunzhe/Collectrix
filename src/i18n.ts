@@ -705,6 +705,11 @@ const en: Record<string, string> = {
   "导入 {n} 个仓库": "Import {n} repositories",
   "请先填写 GitHub 用户名或 Token": "Enter a GitHub username or token first",
   "导入完成：{n} 个仓库": "Imported {n} repositories",
+  "查看": "View",
+  "最新 Release": "Latest release",
+  "暂无 Release": "No release yet",
+  "最近 Issues": "Recent issues",
+  "暂无 Issues": "No issues yet",
   "GitHub Token（可选，用于私有 Star 和更高 API 限额）": "GitHub token (optional; for private stars and higher API limits)",
   "只读取公开 Star 时可以只填用户名；填写 Token 后读取当前账号的 Star，并支持私有仓库。Token 只需要 public_repo 或 repo 读取权限。": "For public stars, only a username is needed. A token reads your own stars and supports private repositories; it only needs public_repo or repo read access.",
 };

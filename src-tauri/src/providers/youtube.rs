@@ -41,6 +41,7 @@ impl VideoProvider for YouTubeProvider {
             description: details.short_description,
             duration,
             original_url: url.to_string(),
+            homepage_url: None,
             aid: None,
             cid: None,
         })

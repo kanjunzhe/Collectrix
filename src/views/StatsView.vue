@@ -1,5 +1,5 @@
 <template>
-  <div style="max-width: 1100px">
+  <div class="stats-page">
     <div class="text-h5 font-weight-bold mb-4">{{ t("统计") }}</div>
     <v-progress-linear
       v-if="loading"
@@ -18,21 +18,20 @@
       {{ t("正在加载统计数据…") }}
     </v-alert>
 
-    <v-row dense>
+    <v-row class="stats-summary">
       <v-col
         v-for="item in summary"
         :key="item.label"
         cols="6"
-        sm="3"
+        sm="4"
+        md="3"
       >
-        <v-card variant="tonal" :color="item.color" class="stat-card">
+        <v-card variant="outlined" class="stat-card">
           <v-card-text>
             <div class="d-flex align-center justify-space-between">
               <div class="stat-copy">
-                <div class="text-h5 font-weight-bold stat-value">
-                  {{ item.value }}
-                </div>
-                <div class="text-caption stat-label">{{ item.label }}</div>
+                <div class="stat-value">{{ item.value }}</div>
+                <div class="stat-label">{{ item.label }}</div>
               </div>
               <div class="stat-icon">
                 <v-icon size="22" :color="item.color">{{ item.icon }}</v-icon>
@@ -43,7 +42,7 @@
       </v-col>
     </v-row>
 
-    <v-row class="mt-2" align="start">
+    <v-row class="mt-3" align="stretch">
       <v-col cols="12" md="6">
         <v-card variant="outlined" class="stats-panel">
           <v-card-title class="text-subtitle-1">{{ t("平台分布") }}</v-card-title>
@@ -101,7 +100,7 @@
       </v-col>
     </v-row>
 
-    <v-row class="mt-2" align="start">
+    <v-row class="mt-3" align="stretch">
       <v-col cols="12" md="6">
         <v-card variant="outlined" class="stats-panel">
           <v-card-title class="text-subtitle-1">{{ t("标签分布") }}</v-card-title>
@@ -226,47 +225,52 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.stats-page {
+  max-width: 1180px;
+}
+.stats-summary {
+  row-gap: 12px;
+}
 .stat-card {
-  height: auto;
-  min-height: 0;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  background:
-    linear-gradient(
-      135deg,
-      rgba(var(--v-theme-surface), 0.72),
-      rgba(var(--v-theme-surface), 0.18)
-    ),
-    rgba(var(--v-theme-surface), 0.1);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+  height: 100%;
+  min-height: 96px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  background: rgba(var(--v-theme-surface), 0.82);
 }
 .stat-card :deep(.v-card-text) {
-  padding: 4px 10px !important;
+  padding: 14px 16px !important;
 }
 .stat-value {
-  font-size: 1.2rem !important;
+  font-size: 1.65rem !important;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 .stat-label {
-  margin-top: 0;
-  font-size: 0.66rem;
-  opacity: 0.68;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  opacity: 0.72;
 }
 .stat-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   display: grid;
   place-items: center;
-  background: rgba(var(--v-theme-surface), 0.55);
+  background: rgba(var(--v-theme-primary), 0.09);
 }
 .stats-panel {
-  height: auto;
+  height: 100%;
+  min-height: 260px;
   overflow: hidden;
 }
+.stats-panel :deep(.v-card-title) {
+  padding: 16px 18px 6px;
+}
 .stats-panel :deep(.v-card-text) {
-  padding-top: 6px !important;
-  padding-bottom: 8px !important;
+  padding: 8px 18px 16px !important;
+}
+.stats-panel :deep(.v-progress-linear) {
+  height: 9px !important;
 }
 .stat-row-label {
   min-width: 0;
@@ -278,9 +282,9 @@ onMounted(async () => {
 .monthly-chart {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
-  height: 180px;
-  padding-top: 12px;
+  gap: 8px;
+  height: 220px;
+  padding-top: 16px;
 }
 .month-column {
   flex: 1 1 0;
@@ -291,9 +295,9 @@ onMounted(async () => {
   align-items: center;
 }
 .month-count {
-  font-size: 10px;
-  opacity: 0.65;
-  margin-bottom: 3px;
+  font-size: 11px;
+  opacity: 0.72;
+  margin-bottom: 5px;
 }
 .month-track {
   flex: 1 1 auto;
@@ -303,15 +307,16 @@ onMounted(async () => {
 }
 .month-bar {
   width: 100%;
-  min-height: 3px;
-  border-radius: 4px 4px 2px 2px;
+  min-height: 4px;
+  border-radius: 5px 5px 2px 2px;
   background: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 10px rgba(var(--v-theme-primary), 0.18);
   transition: height 0.25s ease;
 }
 .month-label {
-  font-size: 10px;
-  opacity: 0.55;
-  margin-top: 5px;
+  font-size: 11px;
+  opacity: 0.65;
+  margin-top: 7px;
   white-space: nowrap;
 }
 </style>
