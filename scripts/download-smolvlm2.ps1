@@ -10,7 +10,7 @@ $mmprojName = "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf"
 
 foreach ($name in @($mainName, $mmprojName)) {
   $target = Join-Path $modelDir $name
-  $minBytes = if ($name.StartsWith("mmproj")) { 150MB } else { 400MB }
+  $minBytes = if ($name.StartsWith("mmproj")) { 100MB } else { 400MB }
   if ((Test-Path $target) -and ((Get-Item $target).Length -ge $minBytes)) {
     Write-Host "Already exists: $name" -ForegroundColor DarkGray
     continue
