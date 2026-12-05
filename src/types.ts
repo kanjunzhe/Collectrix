@@ -202,6 +202,8 @@ export interface AppSettings {
   ai_provider: string; // "openai" | "ollama" | "custom"
   ai_model: string; // "gpt-4o-mini" / "qwen2.5:3b" ...
   ai_organize_blacklist: string;
+  ai_visual_enabled: boolean;
+  ai_visual_model: string;
   ollama_path: string; // Ollama 可执行文件路径，空 = 系统 PATH
 
   // Bilibili

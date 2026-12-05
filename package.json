@@ -13,7 +13,8 @@
     "android:build": "node scripts/android-tauri.mjs build",
     "android:build:arm64": "node scripts/android-tauri.mjs build --target aarch64",
     "build:cuda": "powershell -ExecutionPolicy Bypass -File scripts/build-cuda.ps1",
-    "build:vulkan": "powershell -ExecutionPolicy Bypass -File scripts/build-vulkan.ps1"
+    "build:vulkan": "powershell -ExecutionPolicy Bypass -File scripts/build-vulkan.ps1",
+    "download:smolvlm2": "powershell -ExecutionPolicy Bypass -File scripts/download-smolvlm2.ps1"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",

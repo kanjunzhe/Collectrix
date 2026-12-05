@@ -349,7 +349,37 @@
         <v-alert type="info" variant="tonal" density="compact" class="mt-3">
           {{
             t(
-              "2GB 显存推荐：文本分类用 qwen2.5:0.5b / 1.5b；看封面或短视频用 smolvlm2:500m（约 1.8GB）或 qwen3-vl:2b-instruct（约 1.9GB）；固定标签可配合 SigLIP2 / CLIP 零样本分类。当前 AI 整理只发送标题、作者和描述。",
+              "2GB 显存推荐：文本分类用 qwen2.5:0.5b / 1.5b；看封面或短视频用 smolvlm2:500m（约 1.8GB）或 qwen3-vl:2b-instruct（约 1.9GB）；固定标签可配合 SigLIP2 / CLIP 零样本分类。当前 AI 整理默认只发送标题、作者和描述；开启封面视觉后会额外发送封面描述。",
+            )
+          }}
+        </v-alert>
+
+        <v-divider class="my-3" />
+        <v-switch
+          v-model="settings.ai_visual_enabled"
+          :label="t('AI 整理时读取封面画面（Ollama 视觉模型）')"
+          color="primary"
+          density="compact"
+          hide-details
+        />
+        <v-text-field
+          v-if="settings.ai_visual_enabled"
+          v-model="settings.ai_visual_model"
+          :label="t('视觉模型名')"
+          placeholder="collectrix-smolvlm2"
+          density="compact"
+          variant="outlined"
+        />
+        <v-alert
+          v-if="settings.ai_visual_enabled"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mt-2"
+        >
+          {{
+            t(
+              "先运行 npm run download:smolvlm2。脚本会从 hf-mirror.com 下载 SmolVLM2 GGUF，并创建 Ollama 模型 collectrix-smolvlm2。该模式只支持 Ollama。",
             )
           }}
         </v-alert>
@@ -573,6 +603,8 @@ const settings = ref<AppSettings>({
   ai_enabled: true,
   ai_model: "gpt-4o-mini",
   ai_organize_blacklist: "",
+  ai_visual_enabled: false,
+  ai_visual_model: "collectrix-smolvlm2",
   ai_provider: "openai",
   ollama_path: "",
   bilibili_cookie: "",

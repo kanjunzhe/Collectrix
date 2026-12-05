@@ -384,3 +384,11 @@ src-tauri/
 - **封面/短视频理解**：`smolvlm2:500m`（约 1.8GB 显存）或 `smolvlm2:256m`（约 1.38GB），适合生成简短描述后再交给文本模型整理。
 - **中文和 OCR 更强**：`qwen3-vl:2b-instruct` 的 4-bit Ollama 包约 1.9GB，但在 2GB 显存上会比较紧张。
 - 不建议在 2GB 显存机器上使用 `Qwen2.5-VL-3B`、`Qwen3-VL-4B` 或 `Mobile-VideoGPT` 的完整版本。
+
+下载并注册 SmolVLM2 到 Ollama（默认从 hf-mirror.com 下载）：
+
+```powershell
+npm run download:smolvlm2
+```
+
+然后在设置 → AI 中打开「AI 整理时读取封面画面」，视觉模型名保持 `collectrix-smolvlm2`。

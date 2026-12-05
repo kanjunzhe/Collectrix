@@ -2,13 +2,14 @@
 //! 不直接操作数据库，只负责 HTTP 请求与 JSON 解析。
 
 use crate::settings::AppSettings;
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 
 // ============ 数据结构 ============
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AiVideoInput {
     pub id: i64,
     pub title: String,
@@ -91,10 +92,15 @@ fn extract_json_from_output(s: &str) -> Option<String> {
 pub(crate) fn parse_json_object(raw: &str) -> Option<String> {
     let cleaned = strip_code_fence(raw);
     if serde_json::from_str::<serde_json::Value>(cleaned).is_ok() {
-        Some(cleaned.to_string())
-    } else {
-        extract_json_from_output(raw)
+        return Some(cleaned.to_string());
     }
+    // 某些小模型会把 items 字段重复输出，先合并再交给 serde。
+    if let Some(merged) = merge_duplicate_items(cleaned) {
+        if serde_json::from_str::<serde_json::Value>(&merged).is_ok() {
+            return Some(merged);
+        }
+    }
+    extract_json_from_output(raw)
 }
 
 fn find_matching_brace(bytes: &[u8], start: usize) -> Option<usize> {
@@ -128,6 +134,80 @@ fn find_matching_brace(bytes: &[u8], start: usize) -> Option<usize> {
         }
     }
     None
+}
+
+/// 查找 JSON 数组的结束位置，忽略字符串中的括号。
+fn find_matching_array(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut in_string = false;
+    let mut escape = false;
+    for (i, &c) in bytes.iter().enumerate().skip(start) {
+        if escape {
+            escape = false;
+            continue;
+        }
+        if c == b'\\' && in_string {
+            escape = true;
+            continue;
+        }
+        if c == b'"' {
+            in_string = !in_string;
+            continue;
+        }
+        if in_string {
+            continue;
+        }
+        if c == b'[' {
+            depth += 1;
+        } else if c == b']' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+    }
+    None
+}
+
+/// 有些小模型会把 `"items"` 数组重复输出多次。serde 会报
+/// `duplicate field items`，这里把所有 items 数组合并成一个。
+fn merge_duplicate_items(raw: &str) -> Option<String> {
+    let bytes = raw.as_bytes();
+    let mut merged = Vec::new();
+    let mut cursor = 0usize;
+    while let Some(relative) = raw[cursor..].find("\"items\"") {
+        let key_start = cursor + relative;
+        let mut index = key_start + "\"items\"".len();
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() || bytes[index] != b':' {
+            cursor = key_start + "\"items\"".len();
+            continue;
+        }
+        index += 1;
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() || bytes[index] != b'[' {
+            cursor = key_start + "\"items\"".len();
+            continue;
+        }
+        let Some(end) = find_matching_array(bytes, index) else {
+            break;
+        };
+        if let Ok(serde_json::Value::Array(items)) =
+            serde_json::from_str::<serde_json::Value>(&raw[index..=end])
+        {
+            merged.extend(items);
+        }
+        cursor = end + 1;
+    }
+    if merged.is_empty() {
+        None
+    } else {
+        serde_json::to_string(&serde_json::json!({ "items": merged })).ok()
+    }
 }
 
 fn split_text_chunks(text: &str, max_chars: usize) -> Vec<String> {
@@ -186,9 +266,7 @@ pub(crate) async fn chat_completion(
     system: &str,
     user: &str,
 ) -> Result<String, String> {
-    let is_ollama = settings.ai_provider == "ollama"
-        || settings.openai_base_url.contains("11434")
-        || settings.openai_base_url.contains("localhost");
+    let is_ollama = is_ollama_provider(settings);
 
     if is_ollama {
         chat_completion_ollama(settings, system, user).await
@@ -199,18 +277,28 @@ pub(crate) async fn chat_completion(
 
 // ============ Ollama 原生 API ============
 
+fn ollama_base(settings: &AppSettings) -> String {
+    // 推导原生 base：http://localhost:11434/v1 → http://localhost:11434
+    settings
+        .openai_base_url
+        .trim_end_matches('/')
+        .trim_end_matches("/v1")
+        .trim_end_matches("/api")
+        .to_string()
+}
+
+fn is_ollama_provider(settings: &AppSettings) -> bool {
+    settings.ai_provider == "ollama"
+        || settings.openai_base_url.contains("11434")
+        || settings.openai_base_url.contains("localhost")
+}
+
 async fn chat_completion_ollama(
     settings: &AppSettings,
     system: &str,
     user: &str,
 ) -> Result<String, String> {
-    // 推导原生 base：http://localhost:11434/v1 → http://localhost:11434
-    let base = settings
-        .openai_base_url
-        .trim_end_matches('/')
-        .trim_end_matches("/v1")
-        .trim_end_matches("/api")
-        .to_string();
+    let base = ollama_base(settings);
 
     let client = Client::builder()
         .timeout(Duration::from_secs(240))
@@ -508,6 +596,91 @@ async fn chat_completion_openai(
         .ok_or_else(|| "AI 返回空 choices".to_string())
 }
 
+// ============ 封面视觉描述 ============
+
+/// 用本地 Ollama 视觉模型读取封面，生成一句简短描述。
+/// 失败时只记录日志，不影响后续纯文本分类。
+pub(crate) async fn visual_caption(
+    settings: &AppSettings,
+    image_url: &str,
+) -> Result<String, String> {
+    if !settings.ai_visual_enabled {
+        return Err("视觉模型未启用".into());
+    }
+    if !is_ollama_provider(settings) {
+        return Err("封面视觉模式目前只支持 Ollama".into());
+    }
+    let model = settings.ai_visual_model.trim();
+    if model.is_empty() {
+        return Err("请填写视觉模型名".into());
+    }
+
+    let url = if image_url.starts_with("//") {
+        format!("https:{image_url}")
+    } else {
+        image_url.to_string()
+    };
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err("封面不是可下载的 HTTP 地址".into());
+    }
+
+    let client = Client::builder()
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let image = client
+        .get(&url)
+        .header("User-Agent", "Mozilla/5.0 Collectrix")
+        .header("Referer", "https://www.bilibili.com/")
+        .send()
+        .await
+        .map_err(|e| format!("下载封面失败: {e}"))?;
+    if !image.status().is_success() {
+        return Err(format!("下载封面失败 HTTP {}", image.status()));
+    }
+    let bytes = image.bytes().await.map_err(|e| e.to_string())?;
+    if bytes.is_empty() {
+        return Err("封面图片为空".into());
+    }
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("封面图片超过 8MB".into());
+    }
+
+    let body = serde_json::json!({
+        "model": model,
+        "messages": [{
+            "role": "user",
+            "content": "Describe this video cover or screenshot in one concise English sentence. Focus on visible subjects, scene, text and likely topic. Do not guess unreadable details.",
+            "images": [STANDARD.encode(bytes)]
+        }],
+        "stream": false,
+        "keep_alive": "10m",
+        "options": { "temperature": 0.2, "num_predict": 80 }
+    });
+
+    let response = client
+        .post(format!("{}/api/chat", ollama_base(settings)))
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("视觉模型请求失败: {e}"))?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+    if !status.is_success() {
+        return Err(format!("视觉模型 HTTP {status}: {text}"));
+    }
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("视觉模型响应解析失败: {e}"))?;
+    json["message"]["content"]
+        .as_str()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(String::from)
+        .ok_or_else(|| "视觉模型没有返回描述".into())
+}
+
 // ============ 分类建议 ============
 
 pub async fn categorize_batch(
@@ -528,7 +701,7 @@ pub async fn categorize_batch(
 3. summary：一句话概括视频内容（不超过 40 字）。
 4. confidence：0~1 之间的小数，表示你对这个分类的把握程度。
 
-严格输出 JSON，不要输出任何解释文字、markdown 代码块或思考过程：
+只输出一个 JSON 对象，`items` 数组只能出现一次，并包含本批次所有视频。不要输出任何解释文字、markdown 代码块或思考过程：
 {{"items":[{{"id":123,"category":"...","tags":["...","..."],"summary":"...","confidence":0.85}}]}}"#,
         cats = if existing_categories.is_empty() {
             "（暂无）".to_string()
@@ -542,7 +715,29 @@ pub async fn categorize_batch(
         },
     );
 
-    let user = serde_json::to_string(&serde_json::json!({ "videos": videos }))
+    let mut prepared = videos.to_vec();
+    if settings.ai_visual_enabled && is_ollama_provider(settings) {
+        for video in &mut prepared {
+            let Some(cover) = video.cover_url.as_deref() else {
+                continue;
+            };
+            match visual_caption(settings, cover).await {
+                Ok(caption) => {
+                    if video.description.trim().is_empty() {
+                        video.description = format!("[封面画面] {caption}");
+                    } else {
+                        video.description =
+                            format!("{}\n[封面画面] {caption}", video.description.trim());
+                    }
+                }
+                Err(error) => {
+                    eprintln!("[AI] 视频 {} 封面视觉描述失败: {error}", video.id);
+                }
+            }
+        }
+    }
+
+    let user = serde_json::to_string(&serde_json::json!({ "videos": prepared }))
         .map_err(|e| e.to_string())?;
 
     let raw = chat_completion(settings, &system, &user).await?;
@@ -554,10 +749,31 @@ pub async fn categorize_batch(
         items: Vec<RawSuggestion>,
     }
 
-    let parsed: Out =
-        serde_json::from_str(&cleaned).map_err(|e| format!("AI JSON 解析失败: {e}，原文: {raw}"))?;
+    let parsed: Out = match serde_json::from_str(&cleaned) {
+        Ok(value) => value,
+        Err(first_error) => {
+            let merged = merge_duplicate_items(&cleaned)
+                .ok_or_else(|| format!("AI JSON 解析失败: {first_error}，原文: {raw}"))?;
+            serde_json::from_str(&merged)
+                .map_err(|e| format!("AI JSON 解析失败: {e}，原文: {raw}"))?
+        }
+    };
 
     Ok(parsed.items.into_iter().map(|i| (i.id, i)).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::merge_duplicate_items;
+
+    #[test]
+    fn merges_duplicate_items_arrays() {
+        let raw = r#"{"items":[{"id":1}],"items":[{"id":2}],"ok":true}"#;
+        let merged = merge_duplicate_items(raw).expect("merged");
+        let value: serde_json::Value = serde_json::from_str(&merged).expect("valid json");
+        assert_eq!(value["items"].as_array().unwrap().len(), 2);
+        assert!(super::parse_json_object(raw).is_some());
+    }
 }
 
 // ============ 相似度筛选 ============

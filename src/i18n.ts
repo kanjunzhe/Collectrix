@@ -712,7 +712,10 @@ const en: Record<string, string> = {
   "暂无 Issues": "No issues yet",
   "AI 整理黑名单（每行一个关键词）": "AI organize blacklist (one keyword per line)",
   "匹配标题、作者或描述的视频会在 AI 整理时跳过；不会删除视频。": "Videos matching the title, author or description will be skipped during AI organize; they will not be deleted.",
-  "2GB 显存推荐：文本分类用 qwen2.5:0.5b / 1.5b；看封面或短视频用 smolvlm2:500m（约 1.8GB）或 qwen3-vl:2b-instruct（约 1.9GB）；固定标签可配合 SigLIP2 / CLIP 零样本分类。当前 AI 整理只发送标题、作者和描述。": "For 2GB VRAM: use qwen2.5:0.5b / 1.5b for text classification; smolvlm2:500m (~1.8GB) or qwen3-vl:2b-instruct (~1.9GB) for cover/short-video understanding; SigLIP2 / CLIP for zero-shot fixed tags. Current AI organize sends title, author and description only.",
+  "2GB 显存推荐：文本分类用 qwen2.5:0.5b / 1.5b；看封面或短视频用 smolvlm2:500m（约 1.8GB）或 qwen3-vl:2b-instruct（约 1.9GB）；固定标签可配合 SigLIP2 / CLIP 零样本分类。当前 AI 整理默认只发送标题、作者和描述；开启封面视觉后会额外发送封面描述。": "For 2GB VRAM: use qwen2.5:0.5b / 1.5b for text classification; smolvlm2:500m (~1.8GB) or qwen3-vl:2b-instruct (~1.9GB) for cover/short-video understanding; SigLIP2 / CLIP for zero-shot fixed tags. AI organize sends title, author and description by default; enabling cover vision adds a cover description.",
+  "AI 整理时读取封面画面（Ollama 视觉模型）": "Read cover images during AI organize (Ollama vision model)",
+  "视觉模型名": "Vision model name",
+  "先运行 npm run download:smolvlm2。脚本会从 hf-mirror.com 下载 SmolVLM2 GGUF，并创建 Ollama 模型 collectrix-smolvlm2。该模式只支持 Ollama。": "Run npm run download:smolvlm2 first. It downloads SmolVLM2 GGUF from hf-mirror.com and creates the Ollama model collectrix-smolvlm2. This mode only supports Ollama.",
   "GitHub Token（可选，用于私有 Star 和更高 API 限额）": "GitHub token (optional; for private stars and higher API limits)",
   "只读取公开 Star 时可以只填用户名；填写 Token 后读取当前账号的 Star，并支持私有仓库。Token 只需要 public_repo 或 repo 读取权限。": "For public stars, only a username is needed. A token reads your own stars and supports private repositories; it only needs public_repo or repo read access.",
 };

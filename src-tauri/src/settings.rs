@@ -36,6 +36,8 @@ pub struct AppSettings {
     pub ai_enabled: bool,
     pub ai_model: String,
     pub ai_organize_blacklist: String,
+    pub ai_visual_enabled: bool,
+    pub ai_visual_model: String,
 
     // B 站登录态
     pub bilibili_cookie: String,
@@ -85,6 +87,8 @@ impl Default for AppSettings {
             ai_enabled: true,
             ai_model: "gpt-4o-mini".into(),
             ai_organize_blacklist: String::new(),
+            ai_visual_enabled: false,
+            ai_visual_model: "collectrix-smolvlm2".into(),
 
             bilibili_cookie: String::new(),
 
@@ -146,6 +150,9 @@ pub fn load_settings(app: &tauri::AppHandle) -> AppSettings {
             }
             if s.ai_model.is_empty() {
                 s.ai_model = def.ai_model;
+            }
+            if s.ai_visual_model.is_empty() {
+                s.ai_visual_model = def.ai_visual_model;
             }
             if s.transcribe_provider.is_empty() {
                 s.transcribe_provider = def.transcribe_provider;

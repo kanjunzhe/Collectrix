@@ -18,6 +18,8 @@
 - 本地 Whisper 新增可选 CUDA/Vulkan 构建 feature 和构建脚本
 - AI 整理新增标题/作者/描述关键词黑名单
 - 设置页新增 2GB 显存小模型建议
+- 新增可选 SmolVLM2 封面视觉描述流程（Ollama，hf-mirror.com 下载）
+- 修复模型重复输出 `items` 字段导致的 AI JSON 解析失败
 
 ### 修复
 
