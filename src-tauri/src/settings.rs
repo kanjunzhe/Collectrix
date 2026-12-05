@@ -35,6 +35,7 @@ pub struct AppSettings {
     // AI 分类
     pub ai_enabled: bool,
     pub ai_model: String,
+    pub ai_organize_blacklist: String,
 
     // B 站登录态
     pub bilibili_cookie: String,
@@ -83,6 +84,7 @@ impl Default for AppSettings {
 
             ai_enabled: true,
             ai_model: "gpt-4o-mini".into(),
+            ai_organize_blacklist: String::new(),
 
             bilibili_cookie: String::new(),
 
@@ -98,6 +100,16 @@ impl Default for AppSettings {
             ollama_path: String::new(),
         }
     }
+}
+
+/// AI 整理黑名单：每行一个关键词，空行和 # 注释会被忽略。
+pub fn ai_blacklist_terms(raw: &str) -> Vec<String> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .take(50)
+        .map(String::from)
+        .collect()
 }
 
 pub fn settings_path(app: &tauri::AppHandle) -> PathBuf {

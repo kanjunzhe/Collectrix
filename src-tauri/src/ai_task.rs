@@ -1,6 +1,7 @@
 use crate::ai::{self, AiSuggestion, AiVideoInput};
 use crate::settings;
 use crate::state::DbState;
+use rusqlite::{params_from_iter, Connection};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -104,30 +105,9 @@ async fn run_ai_organize(limit: i64, app: &AppHandle) -> Result<(), String> {
     let (inputs, existing_categories, existing_tags) = {
         let db = app.state::<DbState>();
         let conn = db.0.lock().map_err(|e| e.to_string())?;
+        let blacklist = settings::ai_blacklist_terms(&s.ai_organize_blacklist);
 
-        let mut stmt = conn
-            .prepare(&format!(
-                "SELECT id, title, COALESCE(description,''), COALESCE(author,''), cover_url
-                 FROM videos
-                 WHERE is_ai_sorted = 0 OR ai_confirmed = 0
-                 ORDER BY updated_at DESC LIMIT {limit}"
-            ))
-            .map_err(|e| e.to_string())?;
-
-        let inputs: Vec<AiVideoInput> = stmt
-            .query_map([], |r| {
-                Ok(AiVideoInput {
-                    id: r.get(0)?,
-                    title: r.get(1)?,
-                    description: r.get(2)?,
-                    author: r.get(3)?,
-                    cover_url: r.get(4)?,
-                })
-            })
-            .map_err(|e| e.to_string())?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
-
+        let inputs = load_pending_inputs(&conn, limit, &blacklist)?;
         let cats = read_string_list(&conn, "SELECT name FROM categories")?;
         let tags = read_string_list(&conn, "SELECT name FROM tags")?;
 
@@ -240,6 +220,52 @@ fn now_ts() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+/// 读取待 AI 整理视频，并在 SQL 层跳过黑名单关键词。
+pub(crate) fn load_pending_inputs(
+    conn: &Connection,
+    limit: i64,
+    blacklist: &[String],
+) -> Result<Vec<AiVideoInput>, String> {
+    let mut sql = String::from(
+        "SELECT id, title, COALESCE(description,''), COALESCE(author,''), cover_url
+         FROM videos
+         WHERE (is_ai_sorted = 0 OR ai_confirmed = 0)",
+    );
+    let mut params: Vec<String> = Vec::new();
+    if !blacklist.is_empty() {
+        let clauses = blacklist
+            .iter()
+            .map(|term| {
+                let pattern = format!("%{}%", term);
+                params.push(pattern.clone());
+                params.push(pattern.clone());
+                params.push(pattern);
+                "(title LIKE ? OR COALESCE(description,'') LIKE ? OR COALESCE(author,'') LIKE ?)"
+            })
+            .collect::<Vec<_>>()
+            .join(" OR ");
+        sql.push_str(&format!(" AND NOT ({clauses})"));
+    }
+    sql.push_str(&format!(
+        " ORDER BY updated_at DESC LIMIT {}",
+        limit.clamp(1, 500)
+    ));
+
+    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    stmt.query_map(params_from_iter(params.iter()), |r| {
+        Ok(AiVideoInput {
+            id: r.get(0)?,
+            title: r.get(1)?,
+            description: r.get(2)?,
+            author: r.get(3)?,
+            cover_url: r.get(4)?,
+        })
+    })
+    .map_err(|e| e.to_string())?
+    .collect::<Result<Vec<_>, _>>()
+    .map_err(|e| e.to_string())
 }
 
 fn read_string_list(conn: &rusqlite::Connection, sql: &str) -> Result<Vec<String>, String> {

@@ -334,6 +334,26 @@
           variant="outlined"
         />
 
+        <v-textarea
+          v-model="settings.ai_organize_blacklist"
+          :label="t('AI 整理黑名单（每行一个关键词）')"
+          :hint="
+            t('匹配标题、作者或描述的视频会在 AI 整理时跳过；不会删除视频。')
+          "
+          persistent-hint
+          rows="3"
+          density="compact"
+          variant="outlined"
+        />
+
+        <v-alert type="info" variant="tonal" density="compact" class="mt-3">
+          {{
+            t(
+              "2GB 显存推荐：文本分类用 qwen2.5:0.5b / 1.5b；看封面或短视频用 smolvlm2:500m（约 1.8GB）或 qwen3-vl:2b-instruct（约 1.9GB）；固定标签可配合 SigLIP2 / CLIP 零样本分类。当前 AI 整理只发送标题、作者和描述。",
+            )
+          }}
+        </v-alert>
+
         <template v-if="settings.ai_provider === 'ollama'">
           <div class="d-flex align-center mt-2" style="gap: 8px">
             <v-text-field
@@ -552,6 +572,7 @@ const settings = ref<AppSettings>({
   openai_transcribe_model: "whisper-1",
   ai_enabled: true,
   ai_model: "gpt-4o-mini",
+  ai_organize_blacklist: "",
   ai_provider: "openai",
   ollama_path: "",
   bilibili_cookie: "",

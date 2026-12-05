@@ -2,7 +2,7 @@
 //! 接受 / 拒绝建议、相似度筛选，以及遗留的 ai_categorize_pending。
 
 use crate::ai::{self, AiSuggestion, AiVideoInput};
-use crate::ai_task::AiTaskManager;
+use crate::ai_task::{load_pending_inputs, AiTaskManager};
 use crate::commands::video::{fill_tags, read_video_row};
 use crate::models::{SELECT_FIELDS, VideoRow};
 use crate::settings;
@@ -185,32 +185,11 @@ pub async fn ai_organize_preview(
             eprintln!("[Organize] ✗ 获取数据库锁失败: {e}");
             e.to_string()
         })?;
-
-        let mut stmt = conn
-            .prepare(&format!(
-                "SELECT id, title, COALESCE(description,''), COALESCE(author,''), cover_url
-                 FROM videos
-                 WHERE is_ai_sorted = 0 OR ai_confirmed = 0
-                 ORDER BY updated_at DESC LIMIT {limit}"
-            ))
-            .map_err(|e| {
-                eprintln!("[Organize] ✗ 准备 SQL 失败: {e}");
-                e.to_string()
-            })?;
-
-        let inputs: Vec<AiVideoInput> = stmt
-            .query_map([], |r| {
-                Ok(AiVideoInput {
-                    id: r.get(0)?,
-                    title: r.get(1)?,
-                    description: r.get(2)?,
-                    author: r.get(3)?,
-                    cover_url: r.get(4)?,
-                })
-            })
-            .map_err(|e| e.to_string())?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
+        let blacklist = settings::ai_blacklist_terms(&s.ai_organize_blacklist);
+        let inputs = load_pending_inputs(&conn, limit, &blacklist).map_err(|e| {
+            eprintln!("[Organize] ✗ 查询待处理视频失败: {e}");
+            e
+        })?;
 
         let cats: Vec<String> = conn
             .prepare("SELECT name FROM categories")

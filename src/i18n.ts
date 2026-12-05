@@ -710,6 +710,9 @@ const en: Record<string, string> = {
   "暂无 Release": "No release yet",
   "最近 Issues": "Recent issues",
   "暂无 Issues": "No issues yet",
+  "AI 整理黑名单（每行一个关键词）": "AI organize blacklist (one keyword per line)",
+  "匹配标题、作者或描述的视频会在 AI 整理时跳过；不会删除视频。": "Videos matching the title, author or description will be skipped during AI organize; they will not be deleted.",
+  "2GB 显存推荐：文本分类用 qwen2.5:0.5b / 1.5b；看封面或短视频用 smolvlm2:500m（约 1.8GB）或 qwen3-vl:2b-instruct（约 1.9GB）；固定标签可配合 SigLIP2 / CLIP 零样本分类。当前 AI 整理只发送标题、作者和描述。": "For 2GB VRAM: use qwen2.5:0.5b / 1.5b for text classification; smolvlm2:500m (~1.8GB) or qwen3-vl:2b-instruct (~1.9GB) for cover/short-video understanding; SigLIP2 / CLIP for zero-shot fixed tags. Current AI organize sends title, author and description only.",
   "GitHub Token（可选，用于私有 Star 和更高 API 限额）": "GitHub token (optional; for private stars and higher API limits)",
   "只读取公开 Star 时可以只填用户名；填写 Token 后读取当前账号的 Star，并支持私有仓库。Token 只需要 public_repo 或 repo 读取权限。": "For public stars, only a username is needed. A token reads your own stars and supports private repositories; it only needs public_repo or repo read access.",
 };

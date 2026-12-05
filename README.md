@@ -372,3 +372,15 @@ src-tauri/
     - CUDA：`D:\Program\NVIDIA Cuda ToolKit`
     - Vulkan：`D:\Program\VulkanSDK\1.4.363.0`
   - Ollama 的 GPU 加速由 Ollama 自己管理，与应用内 OpenAI 兼容接口无关
+- [x] 8. AI 整理黑名单
+  - 设置 → AI 中每行填写一个关键词
+  - 匹配标题、作者或描述的视频会在 AI 整理时跳过
+  - 黑名单不会删除或修改视频，只影响 AI 分析范围
+
+### 2GB 显存模型建议
+
+- **纯文本整理/打标签**：`qwen2.5:0.5b` 或 `qwen2.5:1.5b`，适合当前的标题/作者/描述流程。
+- **固定标签体系**：`SigLIP2` / `CLIP` 零样本分类，模型体积小，适合先做封面或关键帧分类。
+- **封面/短视频理解**：`smolvlm2:500m`（约 1.8GB 显存）或 `smolvlm2:256m`（约 1.38GB），适合生成简短描述后再交给文本模型整理。
+- **中文和 OCR 更强**：`qwen3-vl:2b-instruct` 的 4-bit Ollama 包约 1.9GB，但在 2GB 显存上会比较紧张。
+- 不建议在 2GB 显存机器上使用 `Qwen2.5-VL-3B`、`Qwen3-VL-4B` 或 `Mobile-VideoGPT` 的完整版本。

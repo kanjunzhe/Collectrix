@@ -16,6 +16,8 @@
 - GitHub 封面改用仓库 OpenGraph 预览图，不再使用作者头像
 - 保存并显示 GitHub 项目主页链接（`homepage_url`）
 - 本地 Whisper 新增可选 CUDA/Vulkan 构建 feature 和构建脚本
+- AI 整理新增标题/作者/描述关键词黑名单
+- 设置页新增 2GB 显存小模型建议
 
 ### 修复
 
